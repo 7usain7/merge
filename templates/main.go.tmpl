@@ -1,0 +1,50 @@
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+)
+
+//go:embed first.bin
+var first []byte
+
+//go:embed second.bin
+var second []byte
+
+func main() {
+	tmpDir, err := os.MkdirTemp("", "merged-run-*")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error creating temp dir: %v\n", err)
+		os.Exit(1)
+	}
+	defer os.RemoveAll(tmpDir)
+
+	if err := runEmbedded(tmpDir, "first", first); err != nil {
+		fmt.Fprintf(os.Stderr, "error running first file: %v\n", err)
+		os.Exit(1)
+	}
+	if err := runEmbedded(tmpDir, "second", second); err != nil {
+		fmt.Fprintf(os.Stderr, "error running second file: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func runEmbedded(dir, name string, data []byte) error {
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binPath := filepath.Join(dir, name)
+	if err := os.WriteFile(binPath, data, 0700); err != nil {
+		return err
+	}
+
+	cmd := exec.Command(binPath, os.Args[1:]...)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
+}

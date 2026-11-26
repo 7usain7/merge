@@ -91,3 +91,11 @@ secret.*
 # Requirements
 requirements.md
 audit.md
+
+# Local compiled binaries
+merge
+merged
+merged_binaries
+test1
+test2
+*.exe
